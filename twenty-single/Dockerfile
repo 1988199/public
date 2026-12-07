@@ -1,4 +1,4 @@
-ARG TWENTY_TAG=v2.68.1
+ARG TWENTY_TAG=v2.69.0
 FROM twentycrm/twenty:${TWENTY_TAG}
 
 USER root
