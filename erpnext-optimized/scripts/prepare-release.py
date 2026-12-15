@@ -92,7 +92,7 @@ def main():
     parser.add_argument("--base-image")
     args = parser.parse_args()
     changed, current, target = prepare(ROOT, STANDARD, args.base_image)
-    status = "允许准备优化版" if changed else "ERPNext 版本未变化，跳过优化镜像构建发布"
+    status = "允许准备优化版" if changed else "标准锁文件未前进，跳过优化镜像构建发布"
     print(status)
     if output := os.environ.get("GITHUB_OUTPUT"):
         with open(output, "a", encoding="utf-8") as file:
