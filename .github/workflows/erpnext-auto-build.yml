@@ -2,6 +2,11 @@ name: 构建并测试 Docker 镜像
 
 on:
   workflow_dispatch:
+    inputs:
+      force_build:
+        description: 强制构建（纳入附属组件更新，ERPNext 版本不变时也构建）
+        type: boolean
+        default: false
   schedule:
     - cron: "43 2 * * *"
   push:
@@ -66,7 +71,7 @@ jobs:
             echo '仅允许在 main 分支检测和发布镜像。' >&2
             exit 1
           fi
-          python3 scripts/detect-latest.py
+          python3 scripts/detect-latest.py ${{ inputs.force_build && '--force' || '' }}
 
       - name: 判断是否需要重新构建
         id: decision
