@@ -28,7 +28,10 @@ def plan(manifest, lock):
         if not entry["ref"].startswith("v"):
             raise ValueError("必须使用稳定标签")
         selected = entry["ref"][1:]
-        if version(selected)[0] != (1 if app == "crm" else 16):
+        # CRM 系列切换过渡期：标准锁文件回写为 v16.x 前仍可能是 v1.x；
+        # 回写完成后收紧为 {16}。
+        allowed_majors = {1, 16} if app == "crm" else {16}
+        if version(selected)[0] not in allowed_majors:
             raise ValueError("应用主系列不兼容")
         target["apps"][app] = selected
     old_erp = version(manifest["apps"]["erpnext"])
