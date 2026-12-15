@@ -13,12 +13,13 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 class GateTests(unittest.TestCase):
-    def run_case(self, updates):
+    def run_case(self, updates, base_refs=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "docker").mkdir()
             (root / "docs").mkdir()
-            refs = {"frappe": "v16.51.0", "erpnext": "v16.50.0", "hrms": "v16.50.0", "crm": "v1.86.0"}
+            refs = {"frappe": "v16.51.0", "erpnext": "v16.50.0", "hrms": "v16.50.0", "crm": "v16.6.0"}
+            refs.update(base_refs or {})
             current = {name: {"repository": repo, "ref": refs[name], "sha": "1" * 40}
                        for name, (repo, _) in module.SOURCES.items()}
             candidates = {name: dict(value) for name, value in current.items()}
@@ -42,8 +43,8 @@ class GateTests(unittest.TestCase):
             actual = {name: (root / name).read_text(encoding="utf-8") for name in files}
             return files, actual, output.read_text(), candidates
 
-    def assert_waits(self, updates):
-        before, after, output, _ = self.run_case(updates)
+    def assert_waits(self, updates, base_refs=None):
+        before, after, output, _ = self.run_case(updates, base_refs)
         self.assertEqual(before, after)
         self.assertIn("erpnext_changed=false", output)
         self.assertIn("changed=false", output)
@@ -52,7 +53,7 @@ class GateTests(unittest.TestCase):
         self.assert_waits({})
 
     def test_crm_only_waits(self):
-        self.assert_waits({"crm": "v1.87.0"})
+        self.assert_waits({"crm": "v16.7.0"})
 
     def test_frappe_only_waits(self):
         self.assert_waits({"frappe": "v16.52.0"})
@@ -61,15 +62,27 @@ class GateTests(unittest.TestCase):
         self.assert_waits({"hrms": "v16.51.0"})
 
     def test_erpnext_unlocks_bundle(self):
-        _, after, output, candidates = self.run_case({"erpnext": "v16.50.1", "crm": "v1.87.0"})
+        _, after, output, candidates = self.run_case({"erpnext": "v16.50.1", "crm": "v16.7.0"})
         self.assertIn("erpnext_changed=true", output)
         self.assertEqual(json.loads(after["docker/upstream.lock.json"]), candidates)
         apps = {app["name"]: app["ref"] for app in json.loads(after["docker/apps.json"])}
-        self.assertEqual(apps["crm"], "v1.87.0")
+        self.assertEqual(apps["crm"], "v16.7.0")
 
     def test_changed_tag_rejected(self):
         with self.assertRaisesRegex(ValueError, "标签提交发生变化"):
-            self.run_case({"crm": "v1.86.0"})
+            self.run_case({"crm": "v16.6.0"})
+
+    def test_crm_series_switch_waits(self):
+        # 锁文件仍为 v1.x 时，v16.x 候选不视为回退，也不单独触发构建。
+        self.assert_waits({"crm": "v16.8.0"}, base_refs={"crm": "v1.92.0"})
+
+    def test_crm_series_switch_unlocks_with_erpnext(self):
+        _, after, output, candidates = self.run_case(
+            {"erpnext": "v16.50.1", "crm": "v16.8.0"}, base_refs={"crm": "v1.92.0"})
+        self.assertIn("erpnext_changed=true", output)
+        self.assertEqual(json.loads(after["docker/upstream.lock.json"]), candidates)
+        apps = {app["name"]: app["ref"] for app in json.loads(after["docker/apps.json"])}
+        self.assertEqual(apps["crm"], "v16.8.0")
 
 if __name__ == "__main__":
     unittest.main()

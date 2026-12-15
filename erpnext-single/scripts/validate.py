@@ -91,11 +91,13 @@ def main() -> int:
         for app in apps:
             if not str(app.get("url", "")).startswith("https://github.com/frappe/"):
                 fail(f"公共 App 不是 Frappe 官方来源: {app.get('name')}", errors)
-        expected_majors = {"erpnext": 16, "hrms": 16, "crm": 1}
-        for name, major in expected_majors.items():
+        # CRM 系列切换过渡期：首次 V16 构建回写记录前，清单仍为 v1.x；
+        # 回写完成后收紧为 {16}。
+        expected_majors = {"erpnext": {16}, "hrms": {16}, "crm": {1, 16}}
+        for name, majors in expected_majors.items():
             app = next((item for item in apps if item.get("name") == name), {})
-            if not re.fullmatch(rf"v{major}\.[0-9]+\.[0-9]+", str(app.get("ref", ""))):
-                fail(f"{name} 必须固定到 V{major} 正式标签", errors)
+            if not any(re.fullmatch(rf"v{major}\.[0-9]+\.[0-9]+", str(app.get("ref", ""))) for major in majors):
+                fail(f"{name} 必须固定到 {'/'.join(f'V{major}' for major in sorted(majors))} 正式标签", errors)
             if lock.get(name, {}).get("ref") != app.get("ref"):
                 fail(f"{name} 标签与官方来源锁文件不一致", errors)
             if lock.get(name, {}).get("repository") != f"frappe/{name}":

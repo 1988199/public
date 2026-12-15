@@ -53,8 +53,15 @@ class MigrationTests(unittest.TestCase):
         self.order.register.assert_not_called()
 
     def test_patch_log_is_queried_by_patch_field(self):
+        self.assert_patch_log_verified("1.88.0")
+
+    def test_patch_log_is_queried_by_patch_field_crm_v16(self):
+        # CRM v16 线仍沿用 crm.patches.v1_0 补丁路径。
+        self.assert_patch_log_verified("16.8.0")
+
+    def assert_patch_log_verified(self, crm_version):
         crm = types.ModuleType("crm")
-        crm.__version__ = "1.88.0"
+        crm.__version__ = crm_version
         self.frappe.get_installed_apps = lambda: ["crm"]
         self.frappe.db = Mock()
         self.frappe.db.exists.side_effect = lambda dt, key: (

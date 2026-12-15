@@ -16,7 +16,7 @@ SOURCES = {
     "frappe": ("frappe/frappe", 16),
     "erpnext": ("frappe/erpnext", 16),
     "hrms": ("frappe/hrms", 16),
-    "crm": ("frappe/crm", 1),
+    "crm": ("frappe/crm", 16),
 }
 
 
@@ -82,7 +82,14 @@ def main() -> None:
         old = current[app]
         if old["repository"] != repo:
             raise ValueError(f"{app} 官方来源变更，需人工核对")
-        if version(selected["ref"], major) < version(old["ref"], major):
+        old_major = re.fullmatch(r"v(\d+)\.\d+\.\d+", old["ref"])
+        if not old_major:
+            raise ValueError(f"{app} 已记录标签非法：{old['ref']}")
+        if int(old_major.group(1)) != major:
+            # 一次性系列切换（如 CRM v1.x -> v16.x）：不视为回退，
+            # 作为附属组件更新等待下一次 ERPNext 发布时随行。
+            print(f"{app}: 系列切换 {old['ref']} -> {selected['ref']}")
+        elif version(selected["ref"], major) < version(old["ref"], major):
             raise ValueError(f"{app} 官方版本意外回退，拒绝自动降级")
         if selected["ref"] == old["ref"] and selected["sha"] != old["sha"]:
             raise ValueError(f"{app} 的已用标签提交发生变化，拒绝自动覆盖")
