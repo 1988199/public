@@ -1,8 +1,8 @@
 {
   "frappe": {
     "repository": "frappe/frappe",
-    "ref": "v16.65.0",
-    "sha": "314dec450f578db4f4cd1987b152563648b32010"
+    "ref": "v16.66.0",
+    "sha": "e3c5247fffaa20697c84d6acbda7e3d493c01d21"
   },
   "erpnext": {
     "repository": "frappe/erpnext",
@@ -16,7 +16,7 @@
   },
   "crm": {
     "repository": "frappe/crm",
-    "ref": "v1.92.0",
-    "sha": "638bf3db23e7142870819a213368e028866b79b1"
+    "ref": "v16.9.0",
+    "sha": "77a694a4e0c6820781923654da9b48237ec53b96"
   }
 }
