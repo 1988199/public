@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""把已验证的标准发行版本衔接到优化版，禁止同版本重发及组件降级。"""
+"""把已验证的标准发行版本衔接到优化版，禁止组件降级。
+
+标准锁文件只在标准镜像发布后回写；任一组件前进即跟随构建，
+含手动强制构建纳入的附属组件更新。
+"""
 import argparse
 import copy
 import json
@@ -38,7 +42,7 @@ def plan(manifest, lock):
     new_erp = version(target["apps"]["erpnext"])
     if new_erp < old_erp:
         raise ValueError("拒绝 ERPNext 降级")
-    if new_erp == old_erp:
+    if not any(version(target["apps"][app]) > version(manifest["apps"][app]) for app in expected):
         return False, copy.deepcopy(manifest)
     for app in expected:
         if version(target["apps"][app]) < version(manifest["apps"][app]):
@@ -54,7 +58,7 @@ def prepare(root, standard, base_image=None):
     changed, target = plan(manifest, lock)
     if base_image:
         if not changed:
-            raise ValueError("ERPNext 未前进，不允许准备同版本重发")
+            raise ValueError("标准锁文件未前进，不允许准备同版本重发")
         match = re.fullmatch(r"ghcr\.io/[a-z0-9._-]+/erpnext-single@(sha256:[0-9a-f]{64})", base_image)
         if not match:
             raise ValueError("必须提供标准镜像的固定分发摘要")
