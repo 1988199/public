@@ -24,9 +24,12 @@ class PrepareTests(unittest.TestCase):
         self.assertFalse(changed)
         self.assertEqual(target, self.manifest)
 
-    def test_component_updates_wait(self):
+    def test_component_update_unlocks(self):
+        # 标准锁文件前进（标准镜像已发布）时，优化版跟随构建。
         self.lock["frappe"]["ref"] = "v16.51.1"
-        self.assertFalse(module.plan(self.manifest, self.lock)[0])
+        changed, target = module.plan(self.manifest, self.lock)
+        self.assertTrue(changed)
+        self.assertEqual(target["apps"]["frappe"], "16.51.1")
 
     def test_historical_standard_crm_does_not_downgrade(self):
         self.lock["crm"]["ref"] = "v16.6.0"
@@ -76,13 +79,13 @@ class PrepareTests(unittest.TestCase):
             self.assertIn("ARG BASE_IMAGE=" + image, (root / "Dockerfile").read_text())
 
 
-    def test_crm_series_switch_waits_for_erp(self):
-        # 标准锁文件已切 v16.x、优化清单仍为 v1.x 时，ERPNext 未前进不构建。
+    def test_crm_series_switch_unlocks_without_erp(self):
+        # 标准镜像已手动强制构建（锁文件 CRM 切 v16.x）时，优化版跟随。
         self.manifest["apps"]["crm"] = "1.92.0"
         self.lock["crm"]["ref"] = "v16.8.0"
         changed, target = module.plan(self.manifest, self.lock)
-        self.assertFalse(changed)
-        self.assertEqual(target, self.manifest)
+        self.assertTrue(changed)
+        self.assertEqual(target["apps"]["crm"], "16.8.0")
 
     def test_crm_series_switch_unlocks_with_erp(self):
         self.manifest["apps"]["crm"] = "1.92.0"
