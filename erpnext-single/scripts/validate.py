@@ -91,9 +91,7 @@ def main() -> int:
         for app in apps:
             if not str(app.get("url", "")).startswith("https://github.com/frappe/"):
                 fail(f"公共 App 不是 Frappe 官方来源: {app.get('name')}", errors)
-        # CRM 系列切换过渡期：首次 V16 构建回写记录前，清单仍为 v1.x；
-        # 回写完成后收紧为 {16}。
-        expected_majors = {"erpnext": {16}, "hrms": {16}, "crm": {1, 16}}
+        expected_majors = {"erpnext": {16}, "hrms": {16}, "crm": {16}}
         for name, majors in expected_majors.items():
             app = next((item for item in apps if item.get("name") == name), {})
             if not any(re.fullmatch(rf"v{major}\.[0-9]+\.[0-9]+", str(app.get("ref", ""))) for major in majors):
