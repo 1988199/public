@@ -78,9 +78,13 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          if [[ "${{ steps.upstream.outputs.erpnext_changed }}" == true ]]; then
+          if [[ "${{ steps.upstream.outputs.changed }}" == true ]]; then
             echo 'build=true' >> "$GITHUB_OUTPUT"
-            echo 'ERPNext 发布版本前进，进入构建与测试流程。' >> "$GITHUB_STEP_SUMMARY"
+            if [[ "${{ steps.upstream.outputs.erpnext_changed }}" == true ]]; then
+              echo 'ERPNext 发布版本前进，进入构建与测试流程。' >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo '手动强制构建：纳入附属组件更新，进入构建与测试流程。' >> "$GITHUB_STEP_SUMMARY"
+            fi
           else
             echo 'build=false' >> "$GITHUB_OUTPUT"
             echo 'ERPNext 版本未变化：不构建、不发布镜像；附属组件更新等待下一次 ERPNext 发布。' >> "$GITHUB_STEP_SUMMARY"
