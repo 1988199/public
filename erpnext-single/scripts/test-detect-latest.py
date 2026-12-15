@@ -13,7 +13,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 class GateTests(unittest.TestCase):
-    def run_case(self, updates, base_refs=None):
+    def run_case(self, updates, base_refs=None, force=False):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "docker").mkdir()
@@ -39,7 +39,7 @@ class GateTests(unittest.TestCase):
             with patch.object(module, "ROOT", root), patch.object(module, "LOCK", root / "docker/upstream.lock.json"), \
                  patch.object(module, "latest", side_effect=lambda repo, major: by_repo[repo]), \
                  patch.dict(os.environ, {"GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(root / "summary.md")}):
-                module.main()
+                module.main(force=force)
             actual = {name: (root / name).read_text(encoding="utf-8") for name in files}
             return files, actual, output.read_text(), candidates
 
@@ -83,6 +83,17 @@ class GateTests(unittest.TestCase):
         self.assertEqual(json.loads(after["docker/upstream.lock.json"]), candidates)
         apps = {app["name"]: app["ref"] for app in json.loads(after["docker/apps.json"])}
         self.assertEqual(apps["crm"], "v16.8.0")
+
+    def test_force_builds_component_updates(self):
+        _, after, output, candidates = self.run_case({"crm": "v16.7.0"}, force=True)
+        self.assertIn("changed=true", output)
+        self.assertIn("erpnext_changed=false", output)
+        self.assertEqual(json.loads(after["docker/upstream.lock.json"]), candidates)
+
+    def test_force_without_updates_waits(self):
+        before, after, output, _ = self.run_case({}, force=True)
+        self.assertEqual(before, after)
+        self.assertIn("changed=false", output)
 
 if __name__ == "__main__":
     unittest.main()

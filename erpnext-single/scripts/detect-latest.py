@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""每天检查官方稳定版；只有 ERPNext 自身版本前进才更新构建清单。"""
+"""每天检查官方稳定版；只有 ERPNext 自身版本前进才更新构建清单。
+
+手动触发时可加 --force：附属组件有待随行更新也构建（自动机制不变）。
+"""
 
 from __future__ import annotations
 
@@ -73,7 +76,7 @@ def replace_once(path: Path, pattern: str, replacement: str) -> None:
     path.write_text(updated, encoding="utf-8", newline="\n")
 
 
-def main() -> None:
+def main(force: bool = False) -> None:
     current = json.loads(LOCK.read_text(encoding="utf-8"))
     candidate = {}
     changed = False
@@ -99,9 +102,12 @@ def main() -> None:
 
     component_changes = changed
     erpnext_changed = candidate["erpnext"]["ref"] != current["erpnext"]["ref"]
-    changed = erpnext_changed
-    if component_changes and not erpnext_changed:
+    # 自动机制：只有 ERPNext 前进才构建；手动 --force 时附属更新也构建。
+    changed = erpnext_changed or (force and component_changes)
+    if component_changes and not changed:
         print("仅附属组件有更新：等待下一次 ERPNext 发布，本次不修改版本清单。")
+    if changed and not erpnext_changed:
+        print("手动强制构建：纳入附属组件更新，ERPNext 版本不变。")
 
     if changed:
         replace_once(ROOT / "Dockerfile", r"^ARG FRAPPE_REF=v16\.\d+\.\d+$", f"ARG FRAPPE_REF={candidate['frappe']['ref']}")
@@ -124,7 +130,7 @@ def main() -> None:
         with open(summary, "a", encoding="utf-8") as stream:
             stream.write("### ERPNext 主版本发布门禁\n")
             stream.write(f"- ERPNext：{current['erpnext']['ref']} → {candidate['erpnext']['ref']}\n")
-            stream.write(f"- 允许构建：{erpnext_changed}\n")
+            stream.write(f"- 允许构建：{changed}\n")
             for app in SOURCES:
                 if app != "erpnext" and candidate[app]["ref"] != current[app]["ref"]:
                     stream.write(f"- {app}：{current[app]['ref']} → {candidate[app]['ref']}（随 ERPNext 更新处理）\n")
@@ -134,10 +140,10 @@ def main() -> None:
         with open(output, "a", encoding="utf-8") as stream:
             stream.write(f"changed={str(changed).lower()}\n")
             stream.write(f"erpnext_changed={str(erpnext_changed).lower()}\n")
-            stream.write(f"component_updates_pending={str(component_changes and not erpnext_changed).lower()}\n")
+            stream.write(f"component_updates_pending={str(component_changes and not changed).lower()}\n")
             stream.write(f"version={candidate['erpnext']['ref'].removeprefix('v')}\n")
 
 
 if __name__ == "__main__":
-    main()
+    main(force="--force" in sys.argv[1:])
 
