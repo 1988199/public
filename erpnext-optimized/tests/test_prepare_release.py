@@ -15,7 +15,7 @@ class PrepareTests(unittest.TestCase):
     def setUp(self):
         self.manifest = {"runtime_revision": "20261012.1", "base_digest": "sha256:" + "a" * 64,
                          "sqlite": "3.54.0", "apps": {"frappe": "16.51.0", "erpnext": "16.50.0",
-                         "hrms": "16.50.0", "crm": "1.87.0", "china_sme_accounting": "0.2.0"}}
+                         "hrms": "16.50.0", "crm": "16.7.0", "china_sme_accounting": "0.2.0"}}
         self.lock = {name: {"repository": "frappe/" + name, "ref": "v" + self.manifest["apps"][name],
                            "sha": "b" * 40} for name in ("frappe", "erpnext", "hrms", "crm")}
 
@@ -29,17 +29,17 @@ class PrepareTests(unittest.TestCase):
         self.assertFalse(module.plan(self.manifest, self.lock)[0])
 
     def test_historical_standard_crm_does_not_downgrade(self):
-        self.lock["crm"]["ref"] = "v1.86.0"
+        self.lock["crm"]["ref"] = "v16.6.0"
         changed, target = module.plan(self.manifest, self.lock)
         self.assertFalse(changed)
-        self.assertEqual(target["apps"]["crm"], "1.87.0")
+        self.assertEqual(target["apps"]["crm"], "16.7.0")
 
     def test_next_erp_unlocks_bundle(self):
         self.lock["erpnext"]["ref"] = "v16.50.1"
-        self.lock["crm"]["ref"] = "v1.88.0"
+        self.lock["crm"]["ref"] = "v16.8.0"
         changed, target = module.plan(self.manifest, self.lock)
         self.assertTrue(changed)
-        self.assertEqual(target["apps"]["crm"], "1.88.0")
+        self.assertEqual(target["apps"]["crm"], "16.8.0")
         self.assertEqual(target["sqlite"], self.manifest["sqlite"])
 
     def test_erp_downgrade_rejected(self):
@@ -49,7 +49,7 @@ class PrepareTests(unittest.TestCase):
 
     def test_component_downgrade_rejected_on_release(self):
         self.lock["erpnext"]["ref"] = "v16.50.1"
-        self.lock["crm"]["ref"] = "v1.86.0"
+        self.lock["crm"]["ref"] = "v16.6.0"
         with self.assertRaises(ValueError):
             module.plan(self.manifest, self.lock)
 
@@ -75,6 +75,22 @@ class PrepareTests(unittest.TestCase):
             self.assertEqual(result["source_lock"], self.lock)
             self.assertIn("ARG BASE_IMAGE=" + image, (root / "Dockerfile").read_text())
 
+
+    def test_crm_series_switch_waits_for_erp(self):
+        # 标准锁文件已切 v16.x、优化清单仍为 v1.x 时，ERPNext 未前进不构建。
+        self.manifest["apps"]["crm"] = "1.92.0"
+        self.lock["crm"]["ref"] = "v16.8.0"
+        changed, target = module.plan(self.manifest, self.lock)
+        self.assertFalse(changed)
+        self.assertEqual(target, self.manifest)
+
+    def test_crm_series_switch_unlocks_with_erp(self):
+        self.manifest["apps"]["crm"] = "1.92.0"
+        self.lock["erpnext"]["ref"] = "v16.50.1"
+        self.lock["crm"]["ref"] = "v16.8.0"
+        changed, target = module.plan(self.manifest, self.lock)
+        self.assertTrue(changed)
+        self.assertEqual(target["apps"]["crm"], "16.8.0")
 
 if __name__ == "__main__":
     unittest.main()
