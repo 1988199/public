@@ -87,6 +87,7 @@ python3 - "${workdir}" <<'PYEOF'
 import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 from pypdf import PdfReader
@@ -110,7 +111,8 @@ def extract(path):
     return "".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
 
 
-text = extract(workdir / "wk-cn.pdf")
+# wkhtmltopdf 提取文字含康熙部首兼容字形，NFKC 归一后再断言。
+text = unicodedata.normalize("NFKC", extract(workdir / "wk-cn.pdf"))
 assert "中文打印测试单" in text, f"wk-cn.pdf 提取文字缺中文标题：{text[:200]!r}"
 assert "空水冷冷源机" in text, f"wk-cn.pdf 提取文字缺中文正文：{text[:200]!r}"
 print("wk-cn.pdf 中文提取验证通过")
