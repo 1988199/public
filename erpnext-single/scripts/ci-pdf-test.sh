@@ -80,14 +80,28 @@ docker cp "${container}:/tmp/wk-cn.pdf" "${workdir}/wk-cn.pdf"
 
 python3 -m pip install --quiet pypdf
 python3 - "${workdir}" <<'PYEOF'
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 from pypdf import PdfReader
 
+
+def extract(path):
+    # Chrome 子集字体可能缺 ToUnicode，pypdf 提取为空字节；优先 poppler。
+    if shutil.which("pdftotext"):
+        out = subprocess.run(
+            ["pdftotext", "-enc", "UTF-8", str(path), "-"],
+            capture_output=True, text=True,
+        )
+        if out.returncode == 0 and out.stdout.strip("\x00 \n"):
+            return out.stdout
+    return "".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
+
+
 for name in ("chrome-cn.pdf", "wk-cn.pdf"):
-    path = Path(sys.argv[1]) / name
-    text = "".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
+    text = extract(Path(sys.argv[1]) / name)
     assert "中文打印测试单" in text, f"{name} 提取文字缺中文标题：{text[:200]!r}"
     assert "空水冷冷源机" in text, f"{name} 提取文字缺中文正文：{text[:200]!r}"
     print(f"{name} 中文提取验证通过")
