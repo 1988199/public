@@ -89,7 +89,16 @@ jobs:
         run: |
           set -Eeuo pipefail
           docker pull "${FORMAL_OPTIMIZED}"
-          bash tests/smoke.sh "erpnext-optimized-candidate:${CANDIDATE_TAG}" "${FORMAL_OPTIMIZED}"
+          if ! bash tests/smoke.sh "erpnext-optimized-candidate:${CANDIDATE_TAG}" "${FORMAL_OPTIMIZED}"; then
+            echo '--- 优化版烟雾失败诊断 ---'
+            df -h / | tail -1
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            for name in $(docker ps -aq --filter "name=optimized-ci-${GITHUB_RUN_ID}"); do
+              echo "=== $name ==="
+              docker logs "$name" 2>&1 | tail -60
+            done
+            exit 1
+          fi
           docker image rm "${FORMAL_OPTIMIZED}" || true
           df -h / | tail -1
 
