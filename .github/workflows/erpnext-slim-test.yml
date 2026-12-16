@@ -51,7 +51,7 @@ jobs:
           set -Eeuo pipefail
           size="$(docker image inspect --format '{{.Size}}' "erpnext-single-candidate:${CANDIDATE_TAG}")"
           echo "标准版候选本地大小：${size} B" | tee -a "$GITHUB_STEP_SUMMARY"
-          docker history --format '{{.Size}}\t{{.CreatedBy}}' "erpnext-single-candidate:${CANDIDATE_TAG}" | head -5 | tee -a "$GITHUB_STEP_SUMMARY"
+          docker history --format '{{.Size}}\t{{.CreatedBy}}' "erpnext-single-candidate:${CANDIDATE_TAG}" | sort -hr | head -5 | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tail -1
 
       - name: 标准版候选空卷烟雾测试
@@ -80,7 +80,7 @@ jobs:
             --tag "erpnext-optimized-candidate:${CANDIDATE_TAG}" .
           size="$(docker image inspect --format '{{.Size}}' "erpnext-optimized-candidate:${CANDIDATE_TAG}")"
           echo "优化版候选本地大小：${size} B" | tee -a "$GITHUB_STEP_SUMMARY"
-          docker history --format '{{.Size}}\t{{.CreatedBy}}' "erpnext-optimized-candidate:${CANDIDATE_TAG}" | head -5 | tee -a "$GITHUB_STEP_SUMMARY"
+          docker history --format '{{.Size}}\t{{.CreatedBy}}' "erpnext-optimized-candidate:${CANDIDATE_TAG}" | sort -hr | head -5 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: 优化版候选烟雾测试（空卷与旧站升级）
         working-directory: erpnext-optimized
