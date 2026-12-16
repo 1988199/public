@@ -35,7 +35,7 @@ done
 # 预装 Chromium 链接与 wkhtmltopdf、中文字体必须就位。
 docker exec "${container}" test -x /home/frappe/frappe-bench/chromium/chrome-linux/headless_shell
 docker exec "${container}" wkhtmltopdf --version
-docker exec "${container}" bash -lc "fc-list | grep -i 'noto sans sc' | head -1"
+docker exec "${container}" bash -lc "set -o pipefail; fc-list | grep -qi 'noto sans cjk'"
 
 cat >"${workdir}/make_pdf.py" <<'PYEOF'
 import sys
