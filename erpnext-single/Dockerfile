@@ -12,6 +12,7 @@ USER root
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
         curl gettext-base jq mariadb-client mariadb-server nginx redis-server sudo supervisor \
+        fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /run/mysqld /var/lib/redis /var/log/supervisor \
     && chown -R mysql:mysql /run/mysqld /var/lib/mysql \
