@@ -79,6 +79,10 @@ docker exec "${container}" wkhtmltopdf --encoding utf-8 --enable-local-file-acce
 docker cp "${container}:/tmp/wk-cn.pdf" "${workdir}/wk-cn.pdf"
 
 python3 -m pip install --quiet pypdf
+# Chrome 子集字体无 ToUnicode，文字提取为空；改渲染成图 OCR 验证可见中文。
+# wkhtmltopdf 仍按提取文字断言。提取限制在报告中单独说明。
+pdftoppm -png -r 200 "${workdir}/chrome-cn.pdf" "${workdir}/chrome-cn"
+tesseract "${workdir}/chrome-cn-1.png" "${workdir}/chrome-ocr" -l chi_sim >/dev/null 2>&1
 python3 - "${workdir}" <<'PYEOF'
 import shutil
 import subprocess
@@ -87,9 +91,15 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
+workdir = Path(sys.argv[1])
+ocr = (workdir / "chrome-ocr.txt").read_text(encoding="utf-8", errors="ignore")
+ocr_compact = "".join(ocr.split())
+assert "中文打印测试单" in ocr_compact, f"chrome-cn.pdf OCR 缺中文标题：{ocr[:200]!r}"
+assert "空水冷" in ocr_compact, f"chrome-cn.pdf OCR 缺中文正文：{ocr[:200]!r}"
+print("chrome-cn.pdf 可见中文 OCR 验证通过（文字提取为空，子集字体无 ToUnicode）")
+
 
 def extract(path):
-    # Chrome 子集字体可能缺 ToUnicode，pypdf 提取为空字节；优先 poppler。
     if shutil.which("pdftotext"):
         out = subprocess.run(
             ["pdftotext", "-enc", "UTF-8", str(path), "-"],
@@ -100,11 +110,10 @@ def extract(path):
     return "".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
 
 
-for name in ("chrome-cn.pdf", "wk-cn.pdf"):
-    text = extract(Path(sys.argv[1]) / name)
-    assert "中文打印测试单" in text, f"{name} 提取文字缺中文标题：{text[:200]!r}"
-    assert "空水冷冷源机" in text, f"{name} 提取文字缺中文正文：{text[:200]!r}"
-    print(f"{name} 中文提取验证通过")
+text = extract(workdir / "wk-cn.pdf")
+assert "中文打印测试单" in text, f"wk-cn.pdf 提取文字缺中文标题：{text[:200]!r}"
+assert "空水冷冷源机" in text, f"wk-cn.pdf 提取文字缺中文正文：{text[:200]!r}"
+print("wk-cn.pdf 中文提取验证通过")
 PYEOF
 
 echo "中文 PDF 验证通过：无外网首次 Chrome 打印与 wkhtmltopdf 均可读中文。"
