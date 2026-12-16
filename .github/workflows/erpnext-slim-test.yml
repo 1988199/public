@@ -61,7 +61,7 @@ jobs:
       - name: 标准版候选无外网中文 PDF 验证
         working-directory: erpnext-single
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-chi-sim
           bash scripts/ci-pdf-test.sh "erpnext-single-candidate:${CANDIDATE_TAG}"
 
       - name: 标准版候选旧站卷升级烟雾测试
