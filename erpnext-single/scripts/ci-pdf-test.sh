@@ -43,7 +43,7 @@ import sys
 import frappe
 
 site = sys.argv[1]
-frappe.init(site=site)
+frappe.init(site=site, sites_path="/home/frappe/frappe-bench/sites")
 frappe.connect()
 frappe.set_user("Administrator")
 
