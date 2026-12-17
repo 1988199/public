@@ -76,10 +76,12 @@ run_fresh() {
   before="$(docker logs "$prefix-fresh" 2>&1 | grep -c 'Migrating ' || true)"
   started="$(date +%s)"
   docker restart --timeout 600 "$prefix-fresh"
+  echo "重启耗时 $(( $(date +%s) - started ))s，StopTimeout $(docker inspect --format '{{.Config.StopTimeout}}' "$prefix-fresh")"
   [[ "$(($(date +%s) - started))" -ge 15 ]]
   [[ "$(docker inspect --format '{{.Config.StopTimeout}}' "$prefix-fresh")" == 600 ]]
   wait_healthy "$prefix-fresh"
   after="$(docker logs "$prefix-fresh" 2>&1 | grep -c 'Migrating ' || true)"
+  echo "重启前后 Migrating 次数：$before -> $after"
   [[ "$before" == "$after" ]]
   # 不用 grep -q 提前关闭管道，避免日志增多时 pipefail 将 SIGPIPE 当成失败。
   docker logs "$prefix-fresh" 2>&1 | grep -F '版本一致：跳过' >/dev/null
