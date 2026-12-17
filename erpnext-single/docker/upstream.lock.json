@@ -6,8 +6,8 @@
   },
   "erpnext": {
     "repository": "frappe/erpnext",
-    "ref": "v16.63.0",
-    "sha": "316a03a7b660b672b40f23c75c920128a924669e"
+    "ref": "v16.64.0",
+    "sha": "d22758970c61af330a666f1e2720eb8ed78750c4"
   },
   "hrms": {
     "repository": "frappe/hrms",
