@@ -53,6 +53,8 @@ RUN if [ "$(git -C apps/crm rev-parse HEAD)" != "${CRM_SHA}" ]; then \
        yarn --cwd apps/crm/frontend install --frozen-lockfile \
     && PATH="/home/frappe/.nvm/versions/node/$(cat /home/frappe/.nvm/alias/default)/bin:/home/frappe/.local/bin:$PATH" \
        /home/frappe/.local/bin/bench build --app crm --production \
+    && test -n "$(find apps/crm -path '*/public/frontend/index.html' -print -quit)" \
+    && rm -rf apps/crm/frontend/node_modules \
     && redis-cli shutdown nosave; \
     else echo "CRM 已与验证基础镜像一致，跳过重复构建"; fi
 USER root
