@@ -88,8 +88,10 @@ jobs:
         working-directory: erpnext-optimized
         run: |
           set -Eeuo pipefail
-          docker pull "${FORMAL_OPTIMIZED}"
-          if ! bash tests/smoke.sh "erpnext-optimized-candidate:${CANDIDATE_TAG}" "${FORMAL_OPTIMIZED}"; then
+          # 旧站卷用上一正式版初始化：候选与正式同版本时迁移保护不会触发，
+          # 必须用旧版本卷才能真实验证保护与升级迁移。
+          docker pull "ghcr.io/1988199/erpnext-optimized:V16.60.0"
+          if ! bash tests/smoke.sh "erpnext-optimized-candidate:${CANDIDATE_TAG}" "ghcr.io/1988199/erpnext-optimized:V16.60.0"; then
             echo '--- 优化版烟雾失败诊断 ---'
             df -h / | tail -1
             docker ps -a --format '{{.Names}} {{.Status}}'
@@ -99,7 +101,7 @@ jobs:
             done
             exit 1
           fi
-          docker image rm "${FORMAL_OPTIMIZED}" || true
+          docker image rm "ghcr.io/1988199/erpnext-optimized:V16.60.0" || true
           df -h / | tail -1
 
       - name: 发布独立候选标签（不动正式标签）
