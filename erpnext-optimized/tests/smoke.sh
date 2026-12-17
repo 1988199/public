@@ -16,13 +16,21 @@ cleanup() {
 trap cleanup EXIT
 wait_healthy() {
   local name="$1"
-  for _ in {1..120}; do
-    status="$(docker inspect --format '{{.State.Health.Status}}' "$name")"
+  local i
+  for i in {1..180}; do
+    status="$(docker inspect --format '{{.State.Health.Status}}' "$name" 2>/dev/null || echo inspect-failed)"
     [[ "$status" != healthy ]] || return 0
+    if [[ "$status" == inspect-failed ]]; then
+      echo "wait_healthy: 无法 inspect $name" >&2
+      docker ps -a --format '{{.Names}} {{.Status}}' >&2 || true
+      break
+    fi
     [[ "$(docker inspect --format '{{.State.Running}}' "$name")" == true ]] || break
+    if (( i % 12 == 0 )); then echo "wait_healthy: $name 状态 $status，已等待 $((i * 5))s"; fi
     sleep 5
   done
-  docker logs "$name" | tail -100
+  echo "wait_healthy: $name 未在时限内健康，最后状态 ${status:-unknown}" >&2
+  docker logs "$name" 2>&1 | tail -100
   return 1
 }
 run_fresh() {
