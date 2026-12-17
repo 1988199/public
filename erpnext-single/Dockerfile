@@ -12,6 +12,7 @@ USER root
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
         curl gettext-base jq mariadb-client mariadb-server nginx redis-server sudo supervisor \
+        fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /run/mysqld /var/lib/redis /var/log/supervisor \
     && chown -R mysql:mysql /run/mysqld /var/lib/mysql \
@@ -57,16 +58,29 @@ RUN --mount=type=secret,id=extra_apps,required=false,uid=1000 \
       /home/frappe/frappe-bench/apps/china_sme_accounting/china_sme_accounting/standards/cn_sme_2011_v1/accounts.json \
       /home/frappe/frappe-bench/apps/erpnext/erpnext/accounts/doctype/account/chart_of_accounts/verified/cn_small_enterprise_accounting_standard.json \
     && bench build --production \
+    && test -n "$(find /home/frappe/frappe-bench/apps/crm -path '*/public/frontend/index.html' -print -quit)" \
+    && test -n "$(find /home/frappe/frappe-bench/apps/hrms -path '*/public/frontend/index.html' -print -quit)" \
     && redis-cli shutdown nosave \
     && rm -rf \
       /home/frappe/frappe-bench/apps/crm/node_modules \
+      /home/frappe/frappe-bench/apps/crm/frontend/node_modules \
       /home/frappe/frappe-bench/apps/erpnext/node_modules \
       /home/frappe/frappe-bench/apps/hrms/node_modules \
+      /home/frappe/frappe-bench/apps/hrms/frontend/node_modules \
     && rm -f /tmp/apps.json /tmp/translations.json
 
 USER root
 # 将构建产物清单及公共静态资源保存在 sites 持久卷之外，供升级时同步。
 RUN cp -a /home/frappe/frappe-bench/sites/assets /opt/erpnext-assets
+
+# Frappe 默认在 bench 目录下查找 Chromium，找不到会尝试联网下载。
+# 链接到基础镜像预装的 headless shell，使首次打印离线可用；
+# 使用者自设的 chromium_path 不受影响。
+RUN test -x /usr/lib/chromium/chromium-headless-shell \
+    && install -d -o frappe -g frappe /home/frappe/frappe-bench/chromium/chrome-linux \
+    && ln -s /usr/lib/chromium/chromium-headless-shell \
+      /home/frappe/frappe-bench/chromium/chrome-linux/headless_shell \
+    && chown -h frappe:frappe /home/frappe/frappe-bench/chromium/chrome-linux/headless_shell
 
 # frappe/bench 为开发环境声明了 6787、8000-8005、9000-9005。
 # 用 scratch 作为最终阶段，仅复制根文件系统，不继承这些开发端口元数据。
