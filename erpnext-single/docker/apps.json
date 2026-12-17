@@ -8,7 +8,7 @@
   {
     "name": "hrms",
     "url": "https://github.com/frappe/hrms.git",
-    "ref": "v16.60.3",
+    "ref": "v16.61.0",
     "install_on_new_site": true
   },
   {
