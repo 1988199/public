@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG BASE_IMAGE=ghcr.io/1988199/erpnext-single@sha256:843e4958463904849cbb9c6b6c732bbd72fb46c0bd30e6bfb71837b1048dae75
+ARG BASE_IMAGE=ghcr.io/1988199/erpnext-single@sha256:cbeaf34c71aaf8479e78d9d2dc6b6c334d8a5894450d4411dbba170bd294d9b4
 ARG CRM_SHA=77a694a4e0c6820781923654da9b48237ec53b96
 FROM ${BASE_IMAGE} AS sqlite-build
 USER root

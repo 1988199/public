@@ -1,10 +1,10 @@
 {
   "runtime_revision": "20261026.1",
-  "base_digest": "sha256:843e4958463904849cbb9c6b6c732bbd72fb46c0bd30e6bfb71837b1048dae75",
+  "base_digest": "sha256:cbeaf34c71aaf8479e78d9d2dc6b6c334d8a5894450d4411dbba170bd294d9b4",
   "sqlite": "3.54.0",
   "apps": {
     "frappe": "16.66.0",
-    "erpnext": "16.63.0",
+    "erpnext": "16.64.0",
     "hrms": "16.61.0",
     "crm": "16.9.0",
     "china_sme_accounting": "0.2.0"
@@ -17,8 +17,8 @@
     },
     "erpnext": {
       "repository": "frappe/erpnext",
-      "ref": "v16.63.0",
-      "sha": "316a03a7b660b672b40f23c75c920128a924669e"
+      "ref": "v16.64.0",
+      "sha": "d22758970c61af330a666f1e2720eb8ed78750c4"
     },
     "hrms": {
       "repository": "frappe/hrms",
