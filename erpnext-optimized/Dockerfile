@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-ARG BASE_IMAGE=ghcr.io/1988199/erpnext-single@sha256:cbeaf34c71aaf8479e78d9d2dc6b6c334d8a5894450d4411dbba170bd294d9b4
-ARG CRM_SHA=77a694a4e0c6820781923654da9b48237ec53b96
+ARG BASE_IMAGE=ghcr.io/1988199/erpnext-single@sha256:9b234fc4a3a722aed35e2114b7cd476f7debd96a9ec2108b804836e5cdaa00fe
+ARG CRM_SHA=3f710ff8f656032a52e9ba7a582d760d78df0d2a
 FROM ${BASE_IMAGE} AS sqlite-build
 USER root
 ARG SQLITE_URL=https://www.sqlite.org/2026/sqlite-autoconf-3540000.tar.gz
