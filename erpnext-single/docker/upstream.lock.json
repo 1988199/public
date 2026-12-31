@@ -1,22 +1,22 @@
 {
   "frappe": {
     "repository": "frappe/frappe",
-    "ref": "v16.68.0",
-    "sha": "1e59ebb8121933131de8bea83d58e8e6c80ac43b"
+    "ref": "v16.69.1",
+    "sha": "2ac00f511a35d08bfe5ae8987736686d166d72f4"
   },
   "erpnext": {
     "repository": "frappe/erpnext",
-    "ref": "v16.64.1",
-    "sha": "3eb2a9435466b6b12667f37d0ef8318ba4f0ca35"
+    "ref": "v16.64.2",
+    "sha": "0ff50b0e620615441e7af81eafc6be14661f6bbf"
   },
   "hrms": {
     "repository": "frappe/hrms",
-    "ref": "v16.62.0",
-    "sha": "e1cfb4c16c6370ef857a32c7898effe4c5387c2d"
+    "ref": "v16.62.1",
+    "sha": "bebd881122ef6aa896f6b1c6bf239232418fd702"
   },
   "crm": {
     "repository": "frappe/crm",
-    "ref": "v16.10.0",
-    "sha": "3f710ff8f656032a52e9ba7a582d760d78df0d2a"
+    "ref": "v16.11.0",
+    "sha": "ec0749a53193952937b931cede0aa29849d916f2"
   }
 }
